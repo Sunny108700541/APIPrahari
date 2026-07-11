@@ -249,16 +249,27 @@ export class ClientService {
 
             const apiKeys = await this.apiKeyRepository.findByClientId(clientId);
 
-            const formattedResponse = apiKeys.map(key => {
-                const keyObj = key.toObject ? key.toObject() : key;
-                delete keyObj.keyValue;
-                return keyObj
-            })
-
-            return formattedResponse
+            return apiKeys;
 
         } catch (error) {
             logger.error('Error getting client API keys:', error);
+            throw error;
+        }
+    };
+
+    /**
+     * Get all clients (super admin only)
+     * @param {Object} options - Pagination/filter options
+     * @returns {Array} - The list of all clients
+     */
+    async getAllClients(options = {}) {
+        try {
+            const { limit = 50, skip = 0 } = options;
+            const clients = await this.clientRepository.find({}, { limit, skip, sort: { createdAt: -1 } });
+            const total = await this.clientRepository.count({});
+            return { clients, total };
+        } catch (error) {
+            logger.error('Error getting all clients:', error);
             throw error;
         }
     };
@@ -284,6 +295,55 @@ export class ClientService {
             };
         } catch (error) {
             logger.error('Error finding client by API key:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Get the current client for an authenticated client user
+     * @param {Object} user - The authenticated user (must have clientId)
+     * @returns {Object} - The client record
+     */
+    async getCurrentClient(user) {
+        try {
+            if (!user.clientId) {
+                throw new AppError('No client associated with this account', 403);
+            }
+
+            const client = await this.clientRepository.findById(user.clientId);
+
+            if (!client) {
+                throw new AppError('Client not found', 404);
+            }
+
+            return client;
+        } catch (error) {
+            logger.error('Error getting current client:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Get a single client by ID (super admin or member of that client)
+     * @param {String} clientId - The client ID to look up
+     * @param {Object} user - The requesting user
+     * @returns {Object} - The client record
+     */
+    async getClientById(clientId, user) {
+        try {
+            if (!this.canUserAccessClient(user, clientId)) {
+                throw new AppError('Access denied', 403);
+            }
+
+            const client = await this.clientRepository.findById(clientId);
+
+            if (!client) {
+                throw new AppError('Client not found', 404);
+            }
+
+            return client;
+        } catch (error) {
+            logger.error('Error getting client by id:', error);
             throw error;
         }
     }

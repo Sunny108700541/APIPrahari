@@ -88,7 +88,7 @@ export class ClientController {
      * @param {Response} res - Express response object
      * @param {Function} next - Express next function for error handling
      * @returns {Promise<Response>} - JSON response with fetched API keys data or error message
- */
+     */
     async getClientApiKeys(req, res, next) {
         try {
             const { clientId } = req.params;
@@ -96,6 +96,65 @@ export class ClientController {
             return res.status(200).json(ResponseFormatter.success(apiKey, "API key fetched successfully", 200))
         } catch (error) {
             next(error)
+        }
+    }
+
+    /**
+     * Get all clients, only accessible by super admins
+     * @param {Request} req - Express request object
+     * @param {Response} res - Express response object
+     * @param {Function} next - Express next function for error handling
+     * @returns {Promise<Response>} - JSON response with all clients or error message
+     */
+    async getAllClients(req, res, next) {
+        try {
+            const isSuperAdmin = await this.authService.checkSuperAdminPermissions(req.user.userId);
+            if (!isSuperAdmin) {
+                return res.status(403).json(ResponseFormatter.error("Access denied", 403));
+            };
+
+            const { limit, skip } = req.query;
+            const result = await this.clientService.getAllClients({
+                limit: limit ? parseInt(limit, 10) : 50,
+                skip: skip ? parseInt(skip, 10) : 0,
+            });
+
+            return res.status(200).json(ResponseFormatter.success(result.clients, "Clients fetched successfully", 200));
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    /**
+     * Get a single client by ID (super admin or member of that client)
+     * @param {Request} req - Express request object
+     * @param {Response} res - Express response object
+     * @param {Function} next - Express next function for error handling
+     * @returns {Promise<Response>} - JSON response with client data or error message
+     */
+    async getClientById(req, res, next) {
+        try {
+            const { clientId } = req.params;
+            const client = await this.clientService.getClientById(clientId, req.user);
+            return res.status(200).json(ResponseFormatter.success(client, "Client fetched successfully", 200));
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    /**
+     * Get the current client for the authenticated client user
+     * @param {Request} req - Express request object
+     * @param {Response} res - Express response object
+     * @param {Function} next - Express next function for error handling
+     * @returns {Promise<Response>} - JSON response with current client data
+     */
+    async getCurrentClient(req, res, next) {
+        try {
+            const client = await this.clientService.getCurrentClient(req.user);
+            return res.status(200).json(ResponseFormatter.success(client, "Current client fetched successfully", 200));
+        } catch (error) {
+            next(error);
         }
     }
 }

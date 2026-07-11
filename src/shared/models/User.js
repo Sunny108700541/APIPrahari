@@ -1,6 +1,7 @@
- import mongoose from 'mongoose';
-import config from '../config';
-import { use } from 'react';
+import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+import config from '../config/index.js';
+import SecurityUtils from '../utils/SecurityUtils.js';
 
 
 const userSchema= new mongoose.Schema({
@@ -94,7 +95,8 @@ const userSchema= new mongoose.Schema({
             type:Boolean,
             default:false
         }
-},
+    }
+}, {
     timestamps:true,
     collection:'users'
 })
@@ -112,7 +114,7 @@ userSchema.pre('save',async function(next){
     }
 });
 
-userSchema.index({clientId:1,isActive});
+userSchema.index({clientId:1, isActive:1});
 userSchema.index({role:1});
 
 const User=mongoose.model('User',userSchema);

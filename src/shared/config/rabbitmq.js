@@ -29,8 +29,9 @@ class RabbitMQConnection{
 
 
         try{
-            this.connecting=true;
-            logger.info("Connecting to RabbitMQ",config.rabbitmq.url);
+            this.isConnecting=true;
+            logger.info("Connecting to RabbitMQ: " + config.rabbitmq.url);
+            this.connection = await amqp.connect(config.rabbitmq.url);
             this.channel=await this.connection.createChannel();
 
             // creating key

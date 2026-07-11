@@ -1,4 +1,4 @@
-import { AuthController } from "../controller/authController.js";
+import { AuthController } from "../controllers/authController.js";
 import { AuthService } from "../service/authService.js";
 import MongoUserRepository from "../repository/UserRepository.js"
 

@@ -14,6 +14,12 @@ router.use(authenticate);
 // Onboard a new client
 router.post("/admin/clients/onboard", (req, res, next) => clientController.createClient(req, res, next))
 
+// Get all clients (super admin only)
+router.get("/admin/clients", (req, res, next) => clientController.getAllClients(req, res, next))
+
+// Get a single client by ID (super admin or client member)
+router.get("/admin/clients/:clientId", (req, res, next) => clientController.getClientById(req, res, next))
+
 // Create a user for a client
 router.post("/admin/clients/:clientId/users", (req, res, next) => clientController.createClientUser(req, res, next))
 
@@ -23,4 +29,7 @@ router.post("/admin/clients/:clientId/api/keys", (req, res, next) => clientContr
 // Get all API keys for a client
 router.get("/admin/clients/:clientId/api/keys", (req, res, next) => clientController.getClientApiKeys(req, res, next))
 
-export default router;
+// Get the current client for the authenticated client user
+router.get("/clients/current", (req, res, next) => clientController.getCurrentClient(req, res, next))
+
+export default router;

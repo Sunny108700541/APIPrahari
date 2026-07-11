@@ -189,7 +189,7 @@ export class AuthService {
 
             return user.role === APPLICATION_ROLES.SUPER_ADMIN
         } catch (error) {
-
+            throw error;
         }
     }
 }
