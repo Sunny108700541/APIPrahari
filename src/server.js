@@ -180,7 +180,10 @@ async function startServer() {
         });
 
     } catch (error) {
-        logger.error('Failed to start server:', error);
+        console.error("===== SERVER START FAILED =====");
+        console.error(error);
+        console.error(error.stack);
+
         process.exit(1);
     }
 }

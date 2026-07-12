@@ -40,8 +40,10 @@ class PostgresConnection {
 
             logger.info(`PG connected successfully at ${result.rows[0].now}`)
         } catch (error) {
-            logger.error("Failed to connect to PG", error)
-            throw error
+            console.error("Postgres Error");
+            console.error(error);
+            console.error(error.stack);
+            throw error;
         }
     }
 
