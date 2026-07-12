@@ -26,7 +26,7 @@ const app = express();
  */
 app.use(helmet());
 app.use(cors({
-    origin: true,
+    origin: config.frontendUrl,
     credentials: true
 }));
 app.use(cookieParser())
