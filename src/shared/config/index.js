@@ -24,6 +24,7 @@ const config={
         database: pgUrl ? pgUrl.pathname.substring(1) : (process.env.PG_DATABASE || 'api_monitoring'),
         user: pgUrl ? pgUrl.username : (process.env.PG_USER || 'postgres'),
         password: pgUrl ? pgUrl.password : (process.env.PG_PASSWORD || 'password'),
+        ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
     },
 
     rabbitmq:{
