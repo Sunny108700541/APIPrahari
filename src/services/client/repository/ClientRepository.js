@@ -1,5 +1,5 @@
 import BaseClientRepository from "./BaseClientRepository.js";
-import Client from "../../../shared/models/Client.js";
+import Client from "../../../shared/models/client.js";
 import logger from "../../../shared/config/logger.js"
 
 /**
