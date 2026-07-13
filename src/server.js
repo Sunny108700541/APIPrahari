@@ -16,6 +16,10 @@ import clientRouter from './services/client/routes/clientRoutes.js';
 import ingestRouter from "./services/ingest/routes/ingestRoutes.js"
 import analyticsRouter from "./services/analytics/routes/analyticsRoutes.js"
 
+// Consumer (runs in the same process so Render doesn't need a separate worker)
+import { startConsumerWithRetry } from './services/processor/consumer.js';
+import consumer from './services/processor/consumer.js';
+
 /**
  * Initialize Express app
  */
@@ -140,6 +144,12 @@ async function startServer() {
             logger.info(`API available at: http://localhost:${config.port}`);
         });
 
+        // Start the RabbitMQ consumer in the same process
+        console.log('[SERVER] Starting embedded RabbitMQ consumer...');
+        startConsumerWithRetry().catch((err) => {
+            console.error('[SERVER] Consumer failed to start:', err.message);
+            logger.error('Embedded consumer failed to start:', err);
+        });
 
         const gracefulShutdown = async (signal) => {
             logger.info(`${signal} received, shutting down gracefully...`);
@@ -148,6 +158,7 @@ async function startServer() {
                 logger.info("HTTP server closed");
 
                 try {
+                    await consumer.stop();
                     await mongodb.disconnect();
                     await postgres.close();
                     await rabbitmq.close();

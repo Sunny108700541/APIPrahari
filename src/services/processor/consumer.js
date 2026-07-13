@@ -341,17 +341,22 @@ async function startConsumerWithRetry() {
 
     while (startupRetry.shouldRetry(attempt) || attempt === 0) {
         try {
+            console.log(`[CONSUMER] startConsumerWithRetry — attempt ${attempt + 1}`);
             logger.info(`Starting consumer (attempt ${attempt + 1})`);
             await consumer.start();
+            console.log('[CONSUMER] Consumer started successfully and is consuming messages!');
             logger.info('Consumer started successfully');
             return;
         } catch (error) {
             attempt++;
+            console.error(`[CONSUMER] Start attempt ${attempt} FAILED: ${error.message}`);
             logger.error(`Consumer start attempt ${attempt} failed:`, error);
 
             if (!startupRetry.shouldRetry(attempt)) {
+                console.error('[CONSUMER] Max retries reached, giving up.');
                 logger.error('Max retries reached, exiting...');
-                process.exit(1);
+                // Do NOT process.exit here — server should keep running even if consumer fails
+                return;
             }
 
             await startupRetry.wait(attempt - 1);
@@ -359,28 +364,7 @@ async function startConsumerWithRetry() {
     }
 }
 
-process.on('SIGINT', async () => {
-    logger.info('Received SIGINT, shutting down gracefully...');
-    await consumer.stop();
-    process.exit(0);
-});
-
-process.on('SIGTERM', async () => {
-    logger.info('Received SIGTERM, shutting down gracefully...');
-    await consumer.stop();
-    process.exit(0);
-});
-
-process.on('uncaughtException', (error) => {
-    logger.error('Uncaught exception:', error);
-    process.exit(1);
-});
-
-process.on('unhandledRejection', (reason, promise) => {
-    logger.error('Unhandled promise rejection at:', promise, 'reason:', reason);
-    process.exit(1);
-});
-
-startConsumerWithRetry();
-
+// Export so server.js can start the consumer in the same process.
+// The standalone `npm run processor` script can still import and call startConsumerWithRetry() directly.
+export { startConsumerWithRetry };
 export default consumer;
