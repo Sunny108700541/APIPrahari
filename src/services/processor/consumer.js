@@ -37,34 +37,43 @@ class EventConsumer {
 
     async start() {
         try {
+            console.log('[CONSUMER] Starting EventConsumer...');
             await this._connectDatabases();
             this.channel = await this._rabbitmq.connect();
             const prefetch = this._config.consumer?.prefetch || 10;
             this.channel.prefetch(prefetch);
 
             this.channel.on('error', (err) => {
+                console.error(`[CONSUMER] Channel error: ${err.message}`);
                 this._logger.error('Consumer channel error:', err);
                 this._circuitBreaker.onFailure();
             });
 
             this.channel.on('close', () => {
+                console.warn('[CONSUMER] Channel closed unexpectedly!');
                 this._logger.warn('Consumer channel closed unexpectedly');
                 if (this.isRunning) this._reconnect();
             });
 
             this._logger.info(`Started consuming from queue: ${this._config.rabbitmq.queue}`);
+            console.log(`[CONSUMER] Listening on queue: ${this._config.rabbitmq.queue}`);
             this.isRunning = true;
 
             await this.channel.consume(
                 this._config.rabbitmq.queue,
                 async (msg) => {
-                    if (msg !== null) await this._handleMessage(msg);
+                    if (msg !== null) {
+                        console.log('[CONSUMER] Message received from queue');
+                        await this._handleMessage(msg);
+                    }
                 },
                 { noAck: false, consumerTag: `consumer-${Date.now()}` }
             );
 
+            console.log('[CONSUMER] EventConsumer is running and ready!');
             this._logger.info('Event consumer is running');
         } catch (error) {
+            console.error(`[CONSUMER] FAILED to start: ${error.message}`, error.stack);
             this._logger.error('Failed to start consumer:', error);
             await this._cleanup();
             throw error;

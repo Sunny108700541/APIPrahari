@@ -31,6 +31,7 @@ export class ProcessorService {
         let rawEventSaved = false;
 
         try {
+            console.log(`[PROCESSOR] processEvent called | eventId: ${eventData.eventId} | clientId: ${eventData.clientId} | endpoint: ${eventData.endpoint}`);
             logger.info('Processing event data:', {
                 eventId: eventData.eventId,
                 clientId: eventData.clientId,
@@ -40,24 +41,26 @@ export class ProcessorService {
             });
 
             // STEP 1: save data to MongoDB
-            // Yeh succeed hoga ya fir pura operation fail hoga
+            console.log(`[PROCESSOR] Saving to MongoDB...`);
             await this.apiHitRepository.save(eventData)
             rawEventSaved = true;
+            console.log(`[PROCESSOR] MongoDB save SUCCESS | eventId: ${eventData.eventId}`);
 
-            logger.info('Raw event saved to MongoD:', {
+            logger.info('Raw event saved to MongoDB:', {
                 eventId: eventData.eventId
             });
 
-            // STEP 2: PG Main data upsert karege;
-            // Agar ye fail ho gaya, to ham pure operation ko fail nhi karege!
-
+            // STEP 2: PG Main data upsert
+            console.log(`[PROCESSOR] Updating PostgreSQL metrics...`);
             await this._updateMetricsWithFallback(eventData);
+            console.log(`[PROCESSOR] PostgreSQL metrics update SUCCESS | eventId: ${eventData.eventId}`);
 
             logger.info('Event processed successfully:', {
                 eventId: eventData.eventId
             });
         } catch (error) {
             if (!rawEventSaved) {
+                console.error(`[PROCESSOR] CRITICAL - MongoDB save FAILED | eventId: ${eventData.eventId} | error: ${error.message}`);
                 logger.error('Critical: Failed to save raw event to MongoDB:', {
                     error: error.message,
                     eventId: eventData.eventId,
@@ -65,6 +68,7 @@ export class ProcessorService {
                 throw error;
             }
 
+            console.error(`[PROCESSOR] Non-critical - Metrics update FAILED | eventId: ${eventData.eventId} | error: ${error.message}`);
             logger.error('Non-critical: Raw event saved but metrics update failed:', {
                 error: error.message,
                 eventId: eventData.eventId,
@@ -74,10 +78,9 @@ export class ProcessorService {
 
     async _updateMetricsWithFallback(eventData) {
         try {
-            // Calc. time bucket
-            const timeBucket = this.getTimeBucket(eventData.timestamp, "hour") // [12:00-12:59] [1:00 - 1:59]
+            const timeBucket = this.getTimeBucket(eventData.timestamp, "hour")
+            console.log(`[PROCESSOR] Upserting metrics | clientId: ${eventData.clientId} | endpoint: ${eventData.endpoint} | timeBucket: ${timeBucket}`);
 
-            // data prep. karege
             const metricsData = {
                 clientId: eventData.clientId.toString(),
                 serviceName: eventData.serviceName,
@@ -92,11 +95,13 @@ export class ProcessorService {
             };
 
             await this.metricsRepository.upsertEndpointMetrics(metricsData);
+            console.log(`[PROCESSOR] Metrics upsert SUCCESS | eventId: ${eventData.eventId}`);
 
             logger.info('Metrics updated successfully', {
                 eventId: eventData.eventId,
             });
         } catch (error) {
+            console.error(`[PROCESSOR] Metrics upsert FAILED | eventId: ${eventData.eventId} | error: ${error.message}`);
             throw error;
         }
     }

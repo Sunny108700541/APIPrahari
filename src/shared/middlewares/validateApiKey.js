@@ -9,6 +9,7 @@ import clientContainer from '../../services/client/Dependencies/dependencies.js'
 const validateApiKey = async (req, res, next) => {
     try {
         const apiKey = req.headers['x-api-key'];
+        console.log(`[VALIDATE_KEY] Request received | path: ${req.path} | has x-api-key: ${!!apiKey} | ip: ${req.ip}`);
 
         if (!apiKey) {
             logger.warn('API request without API key', {
@@ -21,7 +22,9 @@ const validateApiKey = async (req, res, next) => {
         }
 
         // Get client and API key from database
+        console.log(`[VALIDATE_KEY] Looking up API key: ${apiKey.substring(0, 12)}...`);
         const result = await clientContainer.services.clientServices.getClientByApiKey(apiKey);
+        console.log(`[VALIDATE_KEY] DB lookup result: ${result ? 'FOUND' : 'NOT FOUND'}`);
 
         if (!result) {
             logger.warn('Invalid API key attempted', {
@@ -36,6 +39,7 @@ const validateApiKey = async (req, res, next) => {
 
         const { client, apiKey: apiKeyObj } = result;
 
+        console.log(`[VALIDATE_KEY] Client: ${client.name} (${client._id}) | isActive: ${client.isActive} | canIngest: ${apiKeyObj.permissions?.canIngest}`);
         // Check if client is active
         if (!client.isActive) {
             logger.warn('Inactive client attempted API access', {
@@ -74,8 +78,10 @@ const validateApiKey = async (req, res, next) => {
             apiKeyId: apiKeyObj._id,
         });
 
+        console.log(`[VALIDATE_KEY] OK — passing to next middleware | clientId: ${client._id}`);
         next();
     } catch (error) {
+        console.error(`[VALIDATE_KEY] ERROR: ${error.message}`, error.stack);
         logger.error('Error validating API key:', error);
         return res
             .status(500)

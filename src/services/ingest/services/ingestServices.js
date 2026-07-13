@@ -22,7 +22,9 @@ export class IngestService {
      */
     async ingestApiHit(hitData) {
         try {
+            console.log(`[INGEST_SVC] ingestApiHit called | clientId: ${hitData.clientId} | endpoint: ${hitData.endpoint} | method: ${hitData.method}`);
             this.validateHitData(hitData);
+            console.log('[INGEST_SVC] Validation passed');
 
             const event = {
                 eventId: uuidv4(),
@@ -38,10 +40,11 @@ export class IngestService {
                 userAgent: hitData.userAgent || '',
             }
 
+            console.log(`[INGEST_SVC] Publishing event to RabbitMQ | eventId: ${event.eventId}`);
             const published = await this.eventProducer.publishApiHit(event);
+            console.log(`[INGEST_SVC] RabbitMQ publish result: ${published ? 'SUCCESS' : 'REJECTED by circuit breaker'}`);
 
             if (!published) {
-                // Circuit breaker rejected the request
                 logger.warn('API hit rejected by circuit breaker', {
                     eventId: event.eventId,
                     endpoint: event.endpoint,
@@ -70,6 +73,7 @@ export class IngestService {
                 timestamp: event.timestamp,
             };
         } catch (error) {
+            console.error(`[INGEST_SVC] ERROR: ${error.message} | clientId: ${hitData.clientId}`);
             logger.error('Error ingesting API hit:', error);
             throw error;
         }
