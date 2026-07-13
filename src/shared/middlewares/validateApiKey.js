@@ -68,7 +68,7 @@ const validateApiKey = async (req, res, next) => {
         req.client = client;
         req.apiKey = apiKeyObj;
 
-        logger.debug('API key validated successfully', {
+        logger.info('API key validated successfully', {
             clientId: client._id,
             clientName: client.name,
             apiKeyId: apiKeyObj._id,
