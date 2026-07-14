@@ -32,6 +32,9 @@ export class IngestController {
 
             const hitData = {
                 ...req.body,
+                // Accept both legacy aliases (latency / service) and canonical names (latencyMs / serviceName)
+                latencyMs: req.body.latencyMs ?? req.body.latency,
+                serviceName: req.body.serviceName ?? req.body.service,
                 clientId: req.client._id,
                 apiKeyId: req.apiKey._id,
                 ip: req.ip || req.connection.remoteAddress,
